@@ -183,7 +183,9 @@ class InimCloud:
                 f"HTTP {exc.status}", exc.status
             ) from None
         except aiohttp.ClientError as exc:
-            raise InimCloudError(str(exc)) from None
+            raise InimCloudError(
+                f"Connection error: {type(exc).__name__}"
+            ) from None
 
         status = data.get("Status", -1)
         if status != 0:
@@ -935,7 +937,7 @@ class InimCloud:
                     finally:
                         ping_task.cancel()
             except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
-                _log.warning("WebSocket error: %s", exc)
+                _log.warning("WebSocket error: %s", type(exc).__name__)
 
             if not reconnect:
                 return

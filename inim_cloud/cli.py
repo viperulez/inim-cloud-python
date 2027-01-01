@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 import json
 import os
 import sys
@@ -15,14 +16,24 @@ from inim_cloud.client import InimCloud, InimCloudError
 def _get_client(args: argparse.Namespace) -> InimCloud:
     username = args.username or os.environ.get("INIM_USERNAME", "")
     password = args.password or os.environ.get("INIM_PASSWORD", "")
+    if not username:
+        username = input("INIM Cloud username: ")
+    if not password:
+        password = getpass.getpass("INIM Cloud password: ")
     if not username or not password:
         print("Error: username and password required", file=sys.stderr)
-        print(
-            "  Use --username/--password or INIM_USERNAME/INIM_PASSWORD",
-            file=sys.stderr,
-        )
         sys.exit(1)
     return InimCloud(username, password)
+
+
+def _get_code(args: argparse.Namespace) -> str:
+    code = getattr(args, "code", None) or os.environ.get("INIM_CODE", "")
+    if not code:
+        code = getpass.getpass("Panel code: ")
+    if not code:
+        print("Error: panel code required (--code, INIM_CODE, or prompt)", file=sys.stderr)
+        sys.exit(1)
+    return code
 
 
 def _dump(data: Any) -> None:
@@ -77,10 +88,8 @@ async def _cmd_devices(client: InimCloud, args: argparse.Namespace) -> None:
 
 async def _cmd_arm(client: InimCloud, args: argparse.Namespace) -> None:
     if args.areas:
-        if not args.code:
-            print("Error: --code required for per-area arming", file=sys.stderr)
-            sys.exit(1)
-        result = await client.arm_areas(args.device_id, args.areas, args.code)
+        code = _get_code(args)
+        result = await client.arm_areas(args.device_id, args.areas, code)
     else:
         result = await client.arm(args.device_id, args.scenario)
     _dump(result)
@@ -88,10 +97,8 @@ async def _cmd_arm(client: InimCloud, args: argparse.Namespace) -> None:
 
 async def _cmd_disarm(client: InimCloud, args: argparse.Namespace) -> None:
     if args.areas:
-        if not args.code:
-            print("Error: --code required for per-area disarming", file=sys.stderr)
-            sys.exit(1)
-        result = await client.disarm_areas(args.device_id, args.areas, args.code)
+        code = _get_code(args)
+        result = await client.disarm_areas(args.device_id, args.areas, code)
     else:
         result = await client.disarm(args.device_id, args.scenario)
     _dump(result)
@@ -103,22 +110,26 @@ async def _cmd_scenario(client: InimCloud, args: argparse.Namespace) -> None:
 
 
 async def _cmd_bypass(client: InimCloud, args: argparse.Namespace) -> None:
-    result = await client.bypass_zone(args.device_id, args.zone_id, args.code)
+    code = _get_code(args)
+    result = await client.bypass_zone(args.device_id, args.zone_id, code)
     _dump(result)
 
 
 async def _cmd_reinstate(client: InimCloud, args: argparse.Namespace) -> None:
-    result = await client.reinstate_zone(args.device_id, args.zone_id, args.code)
+    code = _get_code(args)
+    result = await client.reinstate_zone(args.device_id, args.zone_id, code)
     _dump(result)
 
 
 async def _cmd_output_on(client: InimCloud, args: argparse.Namespace) -> None:
-    result = await client.output_on(args.device_id, args.zone_id, args.code)
+    code = _get_code(args)
+    result = await client.output_on(args.device_id, args.zone_id, code)
     _dump(result)
 
 
 async def _cmd_output_off(client: InimCloud, args: argparse.Namespace) -> None:
-    result = await client.output_off(args.device_id, args.zone_id, args.code)
+    code = _get_code(args)
+    result = await client.output_off(args.device_id, args.zone_id, code)
     _dump(result)
 
 
@@ -230,28 +241,28 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("bypass", help="Bypass a zone")
     s.add_argument("device_id", type=int)
     s.add_argument("zone_id", type=int)
-    s.add_argument("code")
+    s.add_argument("--code", help="Panel code (or INIM_CODE env var)")
     s.set_defaults(func=_cmd_bypass)
 
     # reinstate
     s = sub.add_parser("reinstate", help="Reinstate a bypassed zone")
     s.add_argument("device_id", type=int)
     s.add_argument("zone_id", type=int)
-    s.add_argument("code")
+    s.add_argument("--code", help="Panel code (or INIM_CODE env var)")
     s.set_defaults(func=_cmd_reinstate)
 
     # output-on
     s = sub.add_parser("output-on", help="Turn output ON")
     s.add_argument("device_id", type=int)
     s.add_argument("zone_id", type=int)
-    s.add_argument("code")
+    s.add_argument("--code", help="Panel code (or INIM_CODE env var)")
     s.set_defaults(func=_cmd_output_on)
 
     # output-off
     s = sub.add_parser("output-off", help="Turn output OFF")
     s.add_argument("device_id", type=int)
     s.add_argument("zone_id", type=int)
-    s.add_argument("code")
+    s.add_argument("--code", help="Panel code (or INIM_CODE env var)")
     s.set_defaults(func=_cmd_output_off)
 
     # events
