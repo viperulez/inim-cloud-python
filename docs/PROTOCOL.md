@@ -189,10 +189,10 @@ Activates a scenario. Known IDs:
 #### ActivateHomeScenario
 
 ```json
-"Params": { "DeviceId": 42, "ScenarioId": 3, "Code": "1234" }
+"Params": { "DeviceId": 42, "ScenarioId": 3 }
 ```
 
-Activates a "home" scenario (requires panel code).
+Activates a "home" scenario (automation / routine).
 
 #### InsertAreas
 
@@ -200,36 +200,40 @@ Arms or disarms specific areas by ID.
 
 ```json
 "Params": {
-  "DeviceId": 42,
   "AreaIds": [1, 2],
-  "Code": "1234",
-  "Armed": 1
+  "Mode": 0,
+  "DeviceId": "42",
+  "Code": "1234"
 }
 ```
 
-- **Armed = 1**: arm the areas
-- **Armed = 4**: disarm the areas
+- **Mode = 0**: arm the areas
+- **Mode = 3**: disarm the areas
+
+Note: `DeviceId` is sent as a **string** for this method. The `Armed` field
+in status responses (1 = armed, 4 = disarmed) is a different concept.
 
 #### CheckArmPartitions
 
 ```json
-"Params": { "DeviceId": 42, "AreaList": [1, 2] }
+"Params": { "DeviceId": 42, "AreaIds": [1, 2] }
 ```
 
-Pre-check before arming: returns unready zones, open zones, etc.
+Pre-check before arming (Ovvio panels): returns unready zones, open zones, etc.
+The response contains an `AreaList` field (note: different name from the request param).
 
 #### ActivateGroup
 
 ```json
-"Params": { "DeviceId": 42, "GroupId": 1, "Code": "1234" }
+"Params": { "DeviceId": 42, "GroupId": 1 }
 ```
 
-Activates a group of outputs/scenarios.
+Activates a group of outputs.
 
 #### ActivateOutputs
 
 ```json
-"Params": { "DeviceId": 42, "Outputs": [1, 2, 3], "Code": "1234" }
+"Params": { "DeviceId": 42, "Outputs": [1, 2, 3] }
 ```
 
 Activates a list of outputs.
@@ -242,10 +246,10 @@ Controls a single zone: bypass, reinstate, or toggle output.
 
 ```json
 "Params": {
-  "DeviceId": 42,
   "ZoneId": 5,
-  "Code": "1234",
   "Mode": 3,
+  "DeviceId": "42",
+  "Code": "1234",
   "Value": 1
 }
 ```
@@ -255,7 +259,10 @@ Mode values:
 - **3**: Bypass zone, or turn output OFF
 
 Value:
-- **1**: Execute the command
+- **0**: For bypass/reinstate operations
+- **1**: For output on/off operations
+
+Note: `DeviceId` is sent as a **string** for `InsertZone` and `InsertAreas`.
 
 ### Output Operations
 
